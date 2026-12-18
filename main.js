@@ -75,6 +75,45 @@ function resetCheckboxes(text, fromLine = 0, toLine = Infinity) {
   }
   return { text: lines.join("\n"), count };
 }
+var HEADING_RE = /^(#{1,6})\s+(\S.*?)\s*#*\s*$/;
+function findSection(text, cursorLine) {
+  const lines = text.split("\n");
+  let inFence = false;
+  let fenceMarker = "";
+  let current = null;
+  let startAt = 0;
+  if (lines[0] && lines[0].trim() === "---") {
+    for (let j = 1; j < lines.length; j++) {
+      if (lines[j].trim() === "---") {
+        startAt = j + 1;
+        break;
+      }
+    }
+  }
+  for (let i = startAt; i < lines.length; i++) {
+    const line = lines[i];
+    const fence = line.match(FENCE_RE);
+    if (fence) {
+      if (!inFence) {
+        inFence = true;
+        fenceMarker = fence[1];
+      } else if (fence[1] === fenceMarker) {
+        inFence = false;
+      }
+      continue;
+    }
+    if (inFence) continue;
+    const h = line.match(HEADING_RE);
+    if (!h) continue;
+    const level = h[1].length;
+    if (i <= cursorLine) {
+      current = { from: i, level, title: h[2] };
+    } else if (current && level <= current.level) {
+      return { from: current.from, to: i - 1, title: current.title };
+    }
+  }
+  return current ? { from: current.from, to: lines.length - 1, title: current.title } : null;
+}
 var ResetCheckboxesPlugin = class extends import_obsidian.Plugin {
   async onload() {
     this.addCommand({
@@ -84,7 +123,17 @@ var ResetCheckboxesPlugin = class extends import_obsidian.Plugin {
       checkCallback: (checking) => {
         const view = this.app.workspace.getActiveViewOfType(import_obsidian.MarkdownView);
         if (!view || !view.file) return false;
-        if (!checking) this.reset(view, false);
+        if (!checking) this.reset(view);
+        return true;
+      }
+    });
+    this.addCommand({
+      id: "reset-section-checkboxes",
+      name: "Reset checkboxes in current section",
+      icon: "list-checks",
+      editorCheckCallback: (checking, editor, ctx) => {
+        if (!(ctx instanceof import_obsidian.MarkdownView) || ctx.getMode() !== "source") return false;
+        if (!checking) this.reset(ctx, "section");
         return true;
       }
     });
@@ -94,7 +143,7 @@ var ResetCheckboxesPlugin = class extends import_obsidian.Plugin {
       icon: "square-dashed-mouse-pointer",
       editorCheckCallback: (checking, editor, ctx) => {
         if (!(ctx instanceof import_obsidian.MarkdownView) || !editor.somethingSelected()) return false;
-        if (!checking) this.reset(ctx, true);
+        if (!checking) this.reset(ctx, "selection");
         return true;
       }
     });
@@ -107,12 +156,21 @@ var ResetCheckboxesPlugin = class extends import_obsidian.Plugin {
       this.reset(view);
     });
   }
-  async reset(view, selectionOnly = false) {
+  async reset(view, mode = "auto") {
     const editMode = view.getMode() === "source";
     const editor = editMode ? view.editor : null;
     const original = editMode ? editor.getValue() : await this.app.vault.read(view.file);
     let from = 0, to = Infinity, scope = "note";
-    if (editor && editor.somethingSelected()) {
+    if (mode === "section" && editor) {
+      const section = findSection(original, editor.getCursor("head").line);
+      if (!section) {
+        new import_obsidian.Notice("Cursor is not inside a section.");
+        return;
+      }
+      from = section.from;
+      to = section.to;
+      scope = `section "${section.title}"`;
+    } else if (editor && editor.somethingSelected()) {
       const a = editor.getCursor("from"), b = editor.getCursor("to");
       from = a.line;
       to = b.ch === 0 && b.line > a.line ? b.line - 1 : b.line;

@@ -55,6 +55,51 @@ function resetCheckboxes(text, fromLine = 0, toLine = Infinity) {
   return { text: lines.join("\n"), count };
 }
 
+const HEADING_RE = /^(#{1,6})\s+(\S.*?)\s*#*\s*$/;
+
+/**
+ * Ermittelt den Abschnitt, in dem die Cursorzeile liegt: von der letzten
+ * Überschrift davor bis zur nächsten Überschrift gleicher oder höherer Ebene
+ * (Unterabschnitte gehören dazu). Frontmatter und Codeblöcke werden ignoriert.
+ * Gibt null zurück, wenn vor dem Cursor keine Überschrift steht.
+ */
+function findSection(text, cursorLine) {
+  const lines = text.split("\n");
+  let inFence = false;
+  let fenceMarker = "";
+  let current = null; // { from, level, title }
+  let startAt = 0;
+
+  if (lines[0] && lines[0].trim() === "---") {
+    for (let j = 1; j < lines.length; j++) {
+      if (lines[j].trim() === "---") { startAt = j + 1; break; }
+    }
+  }
+
+  for (let i = startAt; i < lines.length; i++) {
+    const line = lines[i];
+    const fence = line.match(FENCE_RE);
+    if (fence) {
+      if (!inFence) { inFence = true; fenceMarker = fence[1]; }
+      else if (fence[1] === fenceMarker) { inFence = false; }
+      continue;
+    }
+    if (inFence) continue;
+
+    const h = line.match(HEADING_RE);
+    if (!h) continue;
+    const level = h[1].length;
+
+    if (i <= cursorLine) {
+      // Letzte Überschrift vor/auf dem Cursor
+      current = { from: i, level, title: h[2] };
+    } else if (current && level <= current.level) {
+      return { from: current.from, to: i - 1, title: current.title };
+    }
+  }
+  return current ? { from: current.from, to: lines.length - 1, title: current.title } : null;
+}
+
 export default class ResetCheckboxesPlugin extends Plugin {
   async onload() {
     this.addCommand({
@@ -64,7 +109,18 @@ export default class ResetCheckboxesPlugin extends Plugin {
       checkCallback: (checking) => {
         const view = this.app.workspace.getActiveViewOfType(MarkdownView);
         if (!view || !view.file) return false;
-        if (!checking) this.reset(view, false);
+        if (!checking) this.reset(view);
+        return true;
+      },
+    });
+
+    this.addCommand({
+      id: "reset-section-checkboxes",
+      name: "Reset checkboxes in current section",
+      icon: "list-checks",
+      editorCheckCallback: (checking, editor, ctx) => {
+        if (!(ctx instanceof MarkdownView) || ctx.getMode() !== "source") return false;
+        if (!checking) this.reset(ctx, "section");
         return true;
       },
     });
@@ -75,7 +131,7 @@ export default class ResetCheckboxesPlugin extends Plugin {
       icon: "square-dashed-mouse-pointer",
       editorCheckCallback: (checking, editor, ctx) => {
         if (!(ctx instanceof MarkdownView) || !editor.somethingSelected()) return false;
-        if (!checking) this.reset(ctx, true);
+        if (!checking) this.reset(ctx, "selection");
         return true;
       },
     });
@@ -90,14 +146,24 @@ export default class ResetCheckboxesPlugin extends Plugin {
     });
   }
 
-  async reset(view, selectionOnly = false) {
+  async reset(view, mode = "auto") {
     const editMode = view.getMode() === "source";
     const editor = editMode ? view.editor : null;
     const original = editMode ? editor.getValue() : await this.app.vault.read(view.file);
 
+    // Abschnitt: Überschrift des Cursors bis zur nächsten gleich- oder höherrangigen
     // Auswahl: nur die berührten Zeilen, sonst ganze Notiz
     let from = 0, to = Infinity, scope = "note";
-    if (editor && editor.somethingSelected()) {
+    if (mode === "section" && editor) {
+      const section = findSection(original, editor.getCursor("head").line);
+      if (!section) {
+        new Notice("Cursor is not inside a section.");
+        return;
+      }
+      from = section.from;
+      to = section.to;
+      scope = `section "${section.title}"`;
+    } else if (editor && editor.somethingSelected()) {
       const a = editor.getCursor("from"), b = editor.getCursor("to");
       from = a.line;
       to = b.ch === 0 && b.line > a.line ? b.line - 1 : b.line;

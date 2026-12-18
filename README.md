@@ -8,6 +8,7 @@ Handy for recurring checklists such as packing lists, weekly routines, or shoppi
 
 - **Reset all checkboxes** in the current note with one command.
 - **Reset only a selection**: select some lines first, and only the checkboxes in those lines are reset.
+- **Reset only the current section**: with the cursor anywhere under a heading (`#` to `######`), only the checkboxes of that section are reset. A section runs until the next heading of the same or a higher level, so its subsections are included.
 - **Confirmation dialog** that shows how many checkboxes will be reset, so nothing changes by accident.
 - **Single undo step**: one `Ctrl/Cmd+Z` restores everything. Cursor and scroll position are kept.
 - **Works on all platforms**: no desktop-only APIs are used.
@@ -32,6 +33,7 @@ Open a note and run one of these commands from the command palette (`Ctrl/Cmd+P`
 | --- | --- |
 | **Reset all checkboxes in current note** | Resets every checked checkbox in the note. If text is selected, only the selection is affected. |
 | **Reset checkboxes in selection** | Only available while text is selected. |
+| **Reset checkboxes in current section** | Resets the section (heading including its subsections) the cursor is in. Only available in editing mode. |
 
 There is also a ribbon icon (on mobile, in the menu at the bottom right).
 
