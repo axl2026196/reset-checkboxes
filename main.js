@@ -98,7 +98,7 @@ var ResetCheckboxesPlugin = class extends import_obsidian.Plugin {
         return true;
       }
     });
-    this.addRibbonIcon("rotate-ccw", "Reset checkboxes", () => {
+    this.addRibbonIcon("list-restart", "Reset checkboxes", () => {
       const view = this.app.workspace.getActiveViewOfType(import_obsidian.MarkdownView);
       if (!view || !view.file) {
         new import_obsidian.Notice("No Markdown note is open.");

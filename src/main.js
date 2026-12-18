@@ -80,7 +80,7 @@ export default class ResetCheckboxesPlugin extends Plugin {
       },
     });
 
-    this.addRibbonIcon("rotate-ccw", "Reset checkboxes", () => {
+    this.addRibbonIcon("list-restart", "Reset checkboxes", () => {
       const view = this.app.workspace.getActiveViewOfType(MarkdownView);
       if (!view || !view.file) {
         new Notice("No Markdown note is open.");
