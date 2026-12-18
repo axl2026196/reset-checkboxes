@@ -1,6 +1,6 @@
 {
   "name": "reset-checkboxes",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Obsidian plugin: reset all checkboxes in the current note, or only in the selected text, with one command.",
   "main": "main.js",
   "scripts": {
