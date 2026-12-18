@@ -1,0 +1,9 @@
+{
+  "id": "reset-checkboxes",
+  "name": "Reset Checkboxes",
+  "version": "1.0.0",
+  "minAppVersion": "1.4.0",
+  "description": "Reset all checkboxes in the current note, or only in the selected text, with one command.",
+  "author": "Axel Figge-Wolberg",
+  "isDesktopOnly": false
+}
