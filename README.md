@@ -54,6 +54,13 @@ There is also a ribbon icon (on mobile, in the menu at the bottom right).
 2. Create the folder `<your vault>/.obsidian/plugins/reset-checkboxes/` and copy both files into it.
 3. Reload Obsidian and enable the plugin under Settings → Community plugins.
 
+## Development
+
+```bash
+npm install
+npm run build   # bundles src/main.js into main.js
+```
+
 ## Privacy
 
 The plugin works entirely offline. It does not collect data, make network requests, or modify any file other than the note you run the command on.

@@ -1,0 +1,15 @@
+{
+  "name": "reset-checkboxes",
+  "version": "1.0.1",
+  "description": "Obsidian plugin: reset all checkboxes in the current note, or only in the selected text, with one command.",
+  "main": "main.js",
+  "scripts": {
+    "build": "esbuild src/main.js --bundle --format=cjs --platform=node --target=es2018 --external:obsidian --outfile=main.js"
+  },
+  "keywords": ["obsidian", "obsidian-plugin"],
+  "author": "Axel Figge-Wolberg",
+  "license": "MIT",
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}
